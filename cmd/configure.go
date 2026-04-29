@@ -36,25 +36,101 @@ func runConfigure(cmd *cobra.Command, args []string) error {
 	fmt.Printf("Settings will be saved to: %s\n", configFilePath())
 	fmt.Println("Press Enter to keep the current value shown in [brackets].")
 
-	provider := promptChoice("LLM_PROVIDER  (openai/gemini/bedrock/openrouter)", existing.LLMProvider, []string{"openai", "gemini", "bedrock", "openrouter"})
-
 	cfg := &fileConfig{
 		GitHubToken: prompt("GITHUB_TOKEN  (personal access token)", existing.GitHubToken, true),
 		GitHubUser:  prompt("GITHUB_USER   (your GitHub username)", existing.GitHubUser, false),
 		JiraURL:     prompt("JIRA_URL      (e.g. https://yourorg.atlassian.net)", existing.JiraURL, false),
 		JiraUser:    prompt("JIRA_USER     (your Jira account email)", existing.JiraUser, false),
 		JiraToken:   prompt("JIRA_TOKEN    (Jira API token)", existing.JiraToken, true),
-		LLMProvider: provider,
 	}
 
-	switch provider {
-	case "bedrock":
-		cfg.AWSRegion = prompt("AWS_REGION    (e.g. us-east-1)", existing.AWSRegion, false)
-		cfg.LLMModel = prompt("LLM_MODEL     (e.g. anthropic.claude-3-5-sonnet-20241022-v2:0)", existing.LLMModel, false)
-		fmt.Println("  Note: AWS credentials are read from the standard chain (env vars or ~/.aws/credentials).")
-	default:
-		cfg.LLMAPIKey = prompt("LLM_API_KEY   (API key for the chosen provider)", existing.LLMAPIKey, true)
-		cfg.LLMModel = prompt("LLM_MODEL     (optional, leave blank for default)", existing.LLMModel, false)
+	// Copy over existing providers
+	cfg.Providers = existing.Providers
+	cfg.DefaultProvider = existing.DefaultProvider
+
+	// Automatic migration of legacy fields if no providers exist
+	if len(cfg.Providers) == 0 && existing.LLMProvider != "" {
+		fmt.Println("\nMigrating legacy LLM configuration to a named provider 'default'...")
+		cfg.Providers = append(cfg.Providers, ProviderConfig{
+			Name:      "default",
+			Type:      existing.LLMProvider,
+			APIKey:    existing.LLMAPIKey,
+			Model:     existing.LLMModel,
+			AWSRegion: existing.AWSRegion,
+		})
+		cfg.DefaultProvider = "default"
+		
+		// Clear legacy fields
+		cfg.LLMProvider = ""
+		cfg.LLMAPIKey = ""
+		cfg.LLMModel = ""
+		cfg.AWSRegion = ""
+	}
+
+	fmt.Println("\n--- LLM Providers ---")
+	if len(cfg.Providers) > 0 {
+		fmt.Println("Configured providers:")
+		for _, p := range cfg.Providers {
+			def := ""
+			if p.Name == cfg.DefaultProvider {
+				def = " (default)"
+			}
+			fmt.Printf("  - %s [%s]%s\n", p.Name, p.Type, def)
+		}
+	} else {
+		fmt.Println("No named providers configured.")
+	}
+
+	for {
+		ans := promptChoice("\nAdd a new named LLM provider? [y/N]", "n", []string{"y", "n"})
+		if strings.ToLower(ans) != "y" {
+			break
+		}
+
+		name := prompt("Provider Name (e.g. work-openai, personal-gemini)", "", false)
+		if name == "" {
+			fmt.Println("Name cannot be empty.")
+			continue
+		}
+
+		pType := promptChoice("LLM_PROVIDER  (openai/gemini/bedrock/openrouter)", "openai", []string{"openai", "gemini", "bedrock", "openrouter"})
+		p := ProviderConfig{
+			Name: name,
+			Type: pType,
+		}
+
+		switch pType {
+		case "bedrock":
+			p.AWSRegion = prompt("AWS_REGION    (e.g. us-east-1)", "", false)
+			p.Model = prompt("LLM_MODEL     (e.g. anthropic.claude-3-5-sonnet-20241022-v2:0)", "", false)
+			fmt.Println("  Note: AWS credentials are read from the standard chain (env vars or ~/.aws/credentials).")
+		default:
+			p.APIKey = prompt("LLM_API_KEY   (API key for the chosen provider)", "", true)
+			p.Model = prompt("LLM_MODEL     (optional, leave blank for default)", "", false)
+		}
+
+		cfg.Providers = append(cfg.Providers, p)
+		
+		if len(cfg.Providers) == 1 {
+			cfg.DefaultProvider = p.Name
+		} else {
+			makeDef := promptChoice("Make this the default provider? [y/N]", "n", []string{"y", "n"})
+			if strings.ToLower(makeDef) == "y" {
+				cfg.DefaultProvider = p.Name
+			}
+		}
+	}
+
+	if len(cfg.Providers) > 1 {
+		fmt.Println()
+		var names []string
+		for _, p := range cfg.Providers {
+			names = append(names, p.Name)
+		}
+		defAns := promptChoice("Which provider should be the default?", cfg.DefaultProvider, names)
+		if defAns != "" {
+			cfg.DefaultProvider = defAns
+		}
 	}
 
 	if err := saveConfigFile(cfg); err != nil {
@@ -94,8 +170,8 @@ func promptChoice(label, current string, choices []string) string {
 			return current
 		}
 		for _, c := range choices {
-			if val == c {
-				return val
+			if strings.ToLower(val) == strings.ToLower(c) {
+				return c
 			}
 		}
 		fmt.Printf("  Invalid choice. Must be one of: %s\n", strings.Join(choices, ", "))

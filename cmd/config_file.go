@@ -6,16 +6,30 @@ import (
 	"path/filepath"
 )
 
+type ProviderConfig struct {
+	Name      string `json:"name"`
+	Type      string `json:"type"`
+	APIKey    string `json:"api_key,omitempty"`
+	Model     string `json:"model,omitempty"`
+	AWSRegion string `json:"aws_region,omitempty"`
+}
+
 type fileConfig struct {
 	GitHubToken string `json:"github_token"`
 	GitHubUser  string `json:"github_user"`
 	JiraURL     string `json:"jira_url"`
 	JiraUser    string `json:"jira_user"`
 	JiraToken   string `json:"jira_token"`
-	LLMProvider string `json:"llm_provider"`
-	LLMAPIKey   string `json:"llm_api_key"`
-	LLMModel    string `json:"llm_model"`
-	AWSRegion   string `json:"aws_region"`
+	
+	// Legacy fields
+	LLMProvider string `json:"llm_provider,omitempty"`
+	LLMAPIKey   string `json:"llm_api_key,omitempty"`
+	LLMModel    string `json:"llm_model,omitempty"`
+	AWSRegion   string `json:"aws_region,omitempty"`
+
+	// New fields
+	DefaultProvider string           `json:"default_provider,omitempty"`
+	Providers       []ProviderConfig `json:"providers,omitempty"`
 }
 
 func configDir() string {

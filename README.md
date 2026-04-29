@@ -138,8 +138,12 @@ Prompts interactively for all settings and saves to `~/.config/autobs/config.jso
 ### Run
 
 ```bash
-./autobs
+./autobs --provider <name>
 ```
+
+Autobs supports multiple named LLM providers in `~/.config/autobs/config.json`. You can interactively set up as many as you need (e.g. `work-openai`, `personal-gemini`) by running `autobs configure`.
+The default provider is chosen automatically unless overridden by the `--provider` flag.
+Env vars like `LLM_API_KEY` will always override the currently selected provider config.
 
 ### Dry run (preview without posting to Jira)
 

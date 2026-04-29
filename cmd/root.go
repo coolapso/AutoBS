@@ -23,6 +23,7 @@ var yesterday bool
 var standup bool
 var includePRs bool
 var clearCache bool
+var providerFlag string
 
 // color palette
 var (
@@ -82,6 +83,7 @@ func init() {
 	rootCmd.Flags().BoolVar(&standup, "standup", false, "Print a standup-style summary of all commits (skips Jira posting)")
 	rootCmd.Flags().BoolVar(&includePRs, "include-prs", false, "Include commits from currently open PRs (drafts included)")
 	rootCmd.Flags().BoolVar(&clearCache, "clear-cache", false, "Delete any existing dry-run cache before running")
+	rootCmd.Flags().StringVar(&providerFlag, "provider", "", "Named LLM provider to use from config")
 }
 
 // Execute is the entry point called from main.
@@ -423,16 +425,53 @@ func loadEnv(skipJira bool) (*envConfig, error) {
 		fileCfg = &fileConfig{}
 	}
 
+	// Resolve the active LLM provider config.
+	var activeProvider ProviderConfig
+	
+	// 1. If user passed --provider flag, use that.
+	if providerFlag != "" {
+		found := false
+		for _, p := range fileCfg.Providers {
+			if p.Name == providerFlag {
+				activeProvider = p
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil, fmt.Errorf("provider %q not found in config", providerFlag)
+		}
+	} else if fileCfg.DefaultProvider != "" {
+		// 2. Otherwise use DefaultProvider if set.
+		for _, p := range fileCfg.Providers {
+			if p.Name == fileCfg.DefaultProvider {
+				activeProvider = p
+				break
+			}
+		}
+	} else if len(fileCfg.Providers) > 0 {
+		// 3. Otherwise pick the first one.
+		activeProvider = fileCfg.Providers[0]
+	} else {
+		// 4. Fallback to legacy fields.
+		activeProvider = ProviderConfig{
+			Type:      fileCfg.LLMProvider,
+			APIKey:    fileCfg.LLMAPIKey,
+			Model:     fileCfg.LLMModel,
+			AWSRegion: fileCfg.AWSRegion,
+		}
+	}
+
 	cfg := &envConfig{
 		githubToken: resolve("GITHUB_TOKEN", fileCfg.GitHubToken),
 		githubUser:  resolve("GITHUB_USER", fileCfg.GitHubUser),
 		jiraURL:     resolve("JIRA_URL", fileCfg.JiraURL),
 		jiraUser:    resolve("JIRA_USER", fileCfg.JiraUser),
 		jiraToken:   resolve("JIRA_TOKEN", fileCfg.JiraToken),
-		llmAPIKey:   resolve("LLM_API_KEY", fileCfg.LLMAPIKey),
-		llmProvider: resolve("LLM_PROVIDER", fileCfg.LLMProvider),
-		llmModel:    resolve("LLM_MODEL", fileCfg.LLMModel),
-		awsRegion:   resolve("AWS_REGION", fileCfg.AWSRegion),
+		llmProvider: resolve("LLM_PROVIDER", activeProvider.Type),
+		llmAPIKey:   resolve("LLM_API_KEY", activeProvider.APIKey),
+		llmModel:    resolve("LLM_MODEL", activeProvider.Model),
+		awsRegion:   resolve("AWS_REGION", activeProvider.AWSRegion),
 	}
 
 	// Always-required fields.
