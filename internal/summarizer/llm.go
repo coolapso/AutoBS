@@ -71,12 +71,14 @@ func (l *LLMSummarizer) summarize(sysPrompt, userContent string) (string, error)
 	switch l.Provider {
 	case "openai":
 		return l.summarizeOpenAI(sysPrompt, userContent)
+	case "openrouter":
+		return l.summarizeOpenRouter(sysPrompt, userContent)
 	case "gemini":
 		return l.summarizeGemini(sysPrompt, userContent)
 	case "bedrock":
 		return l.summarizeBedrock(sysPrompt, userContent)
 	default:
-		return "", fmt.Errorf("unsupported LLM_PROVIDER %q: must be \"openai\", \"gemini\", or \"bedrock\"", l.Provider)
+		return "", fmt.Errorf("unsupported LLM_PROVIDER %q: must be \"openai\", \"openrouter\", \"gemini\", or \"bedrock\"", l.Provider)
 	}
 }
 
@@ -147,6 +149,61 @@ func (l *LLMSummarizer) summarizeOpenAI(sysPrompt, userContent string) (string, 
 	}
 	if len(result.Choices) == 0 {
 		return "", fmt.Errorf("OpenAI returned no choices")
+	}
+
+	return result.Choices[0].Message.Content, nil
+}
+
+// --- OpenRouter ---
+
+func (l *LLMSummarizer) summarizeOpenRouter(sysPrompt, userContent string) (string, error) {
+	model := l.Model
+	if model == "" {
+		model = "openrouter/auto"
+	}
+
+	reqBody := openAIRequest{
+		Model: model,
+		Messages: []openAIMessage{
+			{Role: "system", Content: sysPrompt},
+			{Role: "user", Content: userContent},
+		},
+	}
+
+	data, err := json.Marshal(reqBody)
+	if err != nil {
+		return "", fmt.Errorf("marshaling OpenRouter request: %w", err)
+	}
+
+	req, err := http.NewRequest(http.MethodPost, "https://openrouter.ai/api/v1/chat/completions", bytes.NewReader(data))
+	if err != nil {
+		return "", fmt.Errorf("creating OpenRouter request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+l.APIKey)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("HTTP-Referer", "https://github.com/cfcolaco/autobs")
+	req.Header.Set("X-Title", "autobs")
+
+	resp, err := l.httpClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("calling OpenRouter API: %w", err)
+	}
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			log.Printf("[WARN] closing response body: %v", err)
+		}
+	}()
+
+	var result openAIResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", fmt.Errorf("decoding OpenRouter response: %w", err)
+	}
+
+	if result.Error != nil {
+		return "", fmt.Errorf("OpenRouter error: %s", result.Error.Message)
+	}
+	if len(result.Choices) == 0 {
+		return "", fmt.Errorf("OpenRouter returned no choices")
 	}
 
 	return result.Choices[0].Message.Content, nil

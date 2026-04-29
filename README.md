@@ -118,7 +118,7 @@ This prompts for each setting and saves them to `~/.config/autobs/config.json`. 
 | `JIRA_URL`     | Base URL of your Jira instance (e.g. `https://yourorg.atlassian.net`) *(not required for `--standup`)* |
 | `JIRA_USER`    | Your Jira account email *(not required for `--standup`)*                    |
 | `JIRA_TOKEN`   | Jira API token — generate at https://id.atlassian.com/manage-profile/security/api-tokens *(not required for `--standup`)* |
-| `LLM_PROVIDER` | LLM to use: `openai`, `gemini`, or `bedrock`                               |
+| `LLM_PROVIDER` | LLM to use: `openai`, `gemini`, `bedrock`, or `openrouter`                 |
 | `LLM_API_KEY`  | API key for OpenAI or Gemini (not needed for Bedrock)                       |
 | `LLM_MODEL`    | Model override (optional for OpenAI/Gemini, **required** for Bedrock)       |
 | `AWS_REGION`   | AWS region for Bedrock (e.g. `us-east-1`) — required when using Bedrock     |
@@ -302,6 +302,7 @@ Also knocked out a couple of flaky tests in the auth suite and bumped the CI tim
 | OpenAI    | `openai`       | `LLM_API_KEY`     | `gpt-4o-mini`      |
 | Gemini    | `gemini`       | `LLM_API_KEY`     | `gemini-1.5-flash` |
 | AWS Bedrock | `bedrock`    | AWS credential chain | *(must set `LLM_MODEL`)* |
+| OpenRouter| `openrouter`   | `LLM_API_KEY`     | `openrouter/auto` |
 
 Bedrock supports any model via the Converse API (Claude, Llama, Titan, etc.).
 

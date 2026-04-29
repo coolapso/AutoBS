@@ -55,7 +55,7 @@ Required environment variables:
   JIRA_URL        Base URL of your Jira instance (e.g. https://yourorg.atlassian.net)
   JIRA_USER       Your Jira account email
   JIRA_TOKEN      Jira API token (https://id.atlassian.com/manage-profile/security/api-tokens)
-  LLM_PROVIDER    LLM provider to use: "openai" or "gemini"
+  LLM_PROVIDER    LLM provider to use: "openai", "gemini", "bedrock", or "openrouter"
   LLM_API_KEY     API key for the chosen LLM provider
 
 Commit footer format (required for ticket linking):

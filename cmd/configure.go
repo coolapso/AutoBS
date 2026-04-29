@@ -36,7 +36,7 @@ func runConfigure(cmd *cobra.Command, args []string) error {
 	fmt.Printf("Settings will be saved to: %s\n", configFilePath())
 	fmt.Println("Press Enter to keep the current value shown in [brackets].")
 
-	provider := promptChoice("LLM_PROVIDER  (openai/gemini/bedrock)", existing.LLMProvider, []string{"openai", "gemini", "bedrock"})
+	provider := promptChoice("LLM_PROVIDER  (openai/gemini/bedrock/openrouter)", existing.LLMProvider, []string{"openai", "gemini", "bedrock", "openrouter"})
 
 	cfg := &fileConfig{
 		GitHubToken: prompt("GITHUB_TOKEN  (personal access token)", existing.GitHubToken, true),
