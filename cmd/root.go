@@ -428,7 +428,7 @@ func loadEnv(skipJira bool) (*envConfig, error) {
 
 	// Resolve the active LLM provider config.
 	var activeProvider ProviderConfig
-	
+
 	// 1. If user passed --provider flag, use that.
 	if providerFlag != "" {
 		found := false

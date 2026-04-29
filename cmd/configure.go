@@ -60,7 +60,7 @@ func runConfigure(cmd *cobra.Command, args []string) error {
 			BaseURL:   existing.LLMBaseURL,
 		})
 		cfg.DefaultProvider = "default"
-		
+
 		// Clear legacy fields
 		cfg.LLMProvider = ""
 		cfg.LLMAPIKey = ""
@@ -119,7 +119,7 @@ func runConfigure(cmd *cobra.Command, args []string) error {
 		}
 
 		cfg.Providers = append(cfg.Providers, p)
-		
+
 		if len(cfg.Providers) == 1 {
 			cfg.DefaultProvider = p.Name
 		} else {
@@ -179,7 +179,7 @@ func promptChoice(label, current string, choices []string) string {
 			return current
 		}
 		for _, c := range choices {
-			if strings.ToLower(val) == strings.ToLower(c) {
+			if strings.EqualFold(val, c) {
 				return c
 			}
 		}

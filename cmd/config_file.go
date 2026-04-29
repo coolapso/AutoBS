@@ -21,7 +21,7 @@ type fileConfig struct {
 	JiraURL     string `json:"jira_url"`
 	JiraUser    string `json:"jira_user"`
 	JiraToken   string `json:"jira_token"`
-	
+
 	// Legacy fields
 	LLMProvider string `json:"llm_provider,omitempty"`
 	LLMAPIKey   string `json:"llm_api_key,omitempty"`

@@ -289,7 +289,7 @@ func (l *LLMSummarizer) summarizeOllama(sysPrompt, userContent string) (string, 
 	}()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("Ollama API returned status: %d", resp.StatusCode)
+		return "", fmt.Errorf("ollama API returned status: %d", resp.StatusCode)
 	}
 
 	var result ollamaResponse
@@ -298,7 +298,7 @@ func (l *LLMSummarizer) summarizeOllama(sysPrompt, userContent string) (string, 
 	}
 
 	if result.Message.Content == "" {
-		return "", fmt.Errorf("Ollama returned no content")
+		return "", fmt.Errorf("ollama returned no content")
 	}
 
 	return result.Message.Content, nil
