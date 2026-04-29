@@ -12,6 +12,7 @@ type ProviderConfig struct {
 	APIKey    string `json:"api_key,omitempty"`
 	Model     string `json:"model,omitempty"`
 	AWSRegion string `json:"aws_region,omitempty"`
+	BaseURL   string `json:"base_url,omitempty"`
 }
 
 type fileConfig struct {
@@ -26,6 +27,7 @@ type fileConfig struct {
 	LLMAPIKey   string `json:"llm_api_key,omitempty"`
 	LLMModel    string `json:"llm_model,omitempty"`
 	AWSRegion   string `json:"aws_region,omitempty"`
+	LLMBaseURL  string `json:"llm_base_url,omitempty"`
 
 	// New fields
 	DefaultProvider string           `json:"default_provider,omitempty"`

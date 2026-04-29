@@ -25,16 +25,18 @@ type LLMSummarizer struct {
 	APIKey     string
 	Model      string
 	AWSRegion  string
+	BaseURL    string
 	httpClient *http.Client
 }
 
 // NewLLMSummarizer creates a new LLMSummarizer.
-func NewLLMSummarizer(provider, apiKey, model, awsRegion string) *LLMSummarizer {
+func NewLLMSummarizer(provider, apiKey, model, awsRegion, baseURL string) *LLMSummarizer {
 	return &LLMSummarizer{
 		Provider:   provider,
 		APIKey:     apiKey,
 		Model:      model,
 		AWSRegion:  awsRegion,
+		BaseURL:    baseURL,
 		httpClient: &http.Client{},
 	}
 }
@@ -77,8 +79,10 @@ func (l *LLMSummarizer) summarize(sysPrompt, userContent string) (string, error)
 		return l.summarizeGemini(sysPrompt, userContent)
 	case "bedrock":
 		return l.summarizeBedrock(sysPrompt, userContent)
+	case "ollama":
+		return l.summarizeOllama(sysPrompt, userContent)
 	default:
-		return "", fmt.Errorf("unsupported LLM_PROVIDER %q: must be \"openai\", \"openrouter\", \"gemini\", or \"bedrock\"", l.Provider)
+		return "", fmt.Errorf("unsupported LLM_PROVIDER %q: must be \"openai\", \"openrouter\", \"gemini\", \"bedrock\", or \"ollama\"", l.Provider)
 	}
 }
 
@@ -207,6 +211,85 @@ func (l *LLMSummarizer) summarizeOpenRouter(sysPrompt, userContent string) (stri
 	}
 
 	return result.Choices[0].Message.Content, nil
+}
+
+// --- Ollama ---
+
+type ollamaMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type ollamaRequest struct {
+	Model    string          `json:"model"`
+	Messages []ollamaMessage `json:"messages"`
+	Stream   bool            `json:"stream"`
+}
+
+type ollamaResponse struct {
+	Model     string        `json:"model"`
+	CreatedAt string        `json:"created_at"`
+	Message   ollamaMessage `json:"message"`
+	Done      bool          `json:"done"`
+}
+
+func (l *LLMSummarizer) summarizeOllama(sysPrompt, userContent string) (string, error) {
+	baseURL := l.BaseURL
+	if baseURL == "" {
+		baseURL = "http://localhost:11434"
+	}
+	baseURL = strings.TrimSuffix(baseURL, "/")
+
+	model := l.Model
+	if model == "" {
+		return "", fmt.Errorf("LLM_MODEL is required for ollama provider")
+	}
+
+	reqBody := ollamaRequest{
+		Model: model,
+		Messages: []ollamaMessage{
+			{Role: "system", Content: sysPrompt},
+			{Role: "user", Content: userContent},
+		},
+		Stream: false,
+	}
+
+	data, err := json.Marshal(reqBody)
+	if err != nil {
+		return "", fmt.Errorf("marshaling Ollama request: %w", err)
+	}
+
+	apiURL := fmt.Sprintf("%s/api/chat", baseURL)
+	req, err := http.NewRequest(http.MethodPost, apiURL, bytes.NewReader(data))
+	if err != nil {
+		return "", fmt.Errorf("creating Ollama request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := l.httpClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("calling Ollama API: %w", err)
+	}
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			log.Printf("[WARN] closing response body: %v", err)
+		}
+	}()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("Ollama API returned status: %d", resp.StatusCode)
+	}
+
+	var result ollamaResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", fmt.Errorf("decoding Ollama response: %w", err)
+	}
+
+	if result.Message.Content == "" {
+		return "", fmt.Errorf("Ollama returned no content")
+	}
+
+	return result.Message.Content, nil
 }
 
 // --- Gemini ---

@@ -118,10 +118,11 @@ This prompts for each setting and saves them to `~/.config/autobs/config.json`. 
 | `JIRA_URL`     | Base URL of your Jira instance (e.g. `https://yourorg.atlassian.net`) *(not required for `--standup`)* |
 | `JIRA_USER`    | Your Jira account email *(not required for `--standup`)*                    |
 | `JIRA_TOKEN`   | Jira API token — generate at https://id.atlassian.com/manage-profile/security/api-tokens *(not required for `--standup`)* |
-| `LLM_PROVIDER` | LLM to use: `openai`, `gemini`, `bedrock`, or `openrouter`                 |
-| `LLM_API_KEY`  | API key for OpenAI or Gemini (not needed for Bedrock)                       |
-| `LLM_MODEL`    | Model override (optional for OpenAI/Gemini, **required** for Bedrock)       |
+| `LLM_PROVIDER` | LLM to use: `openai`, `gemini`, `bedrock`, `openrouter`, or `ollama`       |
+| `LLM_API_KEY`  | API key for OpenAI, Gemini, or OpenRouter (not needed for Bedrock or Ollama)|
+| `LLM_MODEL`    | Model override (optional for OpenAI/Gemini, **required** for Bedrock and Ollama) |
 | `AWS_REGION`   | AWS region for Bedrock (e.g. `us-east-1`) — required when using Bedrock     |
+| `LLM_BASE_URL` | Base URL for local Ollama endpoints (defaults to `http://localhost:11434`)  |
 
 > **Tip:** For private organisation repos, use `GITHUB_TOKEN=$(gh auth token)` — the gh CLI token has the correct scopes.
 
@@ -307,6 +308,7 @@ Also knocked out a couple of flaky tests in the auth suite and bumped the CI tim
 | Gemini    | `gemini`       | `LLM_API_KEY`     | `gemini-1.5-flash` |
 | AWS Bedrock | `bedrock`    | AWS credential chain | *(must set `LLM_MODEL`)* |
 | OpenRouter| `openrouter`   | `LLM_API_KEY`     | `openrouter/auto` |
+| Ollama    | `ollama`       | *(None)*          | *(must set `LLM_MODEL`)* |
 
 Bedrock supports any model via the Converse API (Claude, Llama, Titan, etc.).
 

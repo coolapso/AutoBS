@@ -102,7 +102,7 @@ func runE(cmd *cobra.Command, args []string) error {
 
 	// Instantiate providers.
 	githubProvider := vcs.NewGitHubProvider(env.githubToken)
-	llmSummarizer := summarizer.NewLLMSummarizer(env.llmProvider, env.llmAPIKey, env.llmModel, env.awsRegion)
+	llmSummarizer := summarizer.NewLLMSummarizer(env.llmProvider, env.llmAPIKey, env.llmModel, env.awsRegion, env.llmBaseURL)
 	jiraTracker := tracker.NewJiraTracker(env.jiraURL, env.jiraUser, env.jiraToken)
 
 	if dryRun {
@@ -408,6 +408,7 @@ type envConfig struct {
 	llmProvider string
 	llmModel    string
 	awsRegion   string
+	llmBaseURL  string
 }
 
 // resolve returns the env var value if set, otherwise falls back to the config file value.
@@ -459,6 +460,7 @@ func loadEnv(skipJira bool) (*envConfig, error) {
 			APIKey:    fileCfg.LLMAPIKey,
 			Model:     fileCfg.LLMModel,
 			AWSRegion: fileCfg.AWSRegion,
+			BaseURL:   fileCfg.LLMBaseURL,
 		}
 	}
 
@@ -472,6 +474,7 @@ func loadEnv(skipJira bool) (*envConfig, error) {
 		llmAPIKey:   resolve("LLM_API_KEY", activeProvider.APIKey),
 		llmModel:    resolve("LLM_MODEL", activeProvider.Model),
 		awsRegion:   resolve("AWS_REGION", activeProvider.AWSRegion),
+		llmBaseURL:  resolve("LLM_BASE_URL", activeProvider.BaseURL),
 	}
 
 	// Always-required fields.
@@ -501,6 +504,10 @@ func loadEnv(skipJira bool) (*envConfig, error) {
 		if cfg.awsRegion == "" {
 			missing = append(missing, "AWS_REGION")
 		}
+		if cfg.llmModel == "" {
+			missing = append(missing, "LLM_MODEL")
+		}
+	case "ollama":
 		if cfg.llmModel == "" {
 			missing = append(missing, "LLM_MODEL")
 		}

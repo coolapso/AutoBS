@@ -57,6 +57,7 @@ func runConfigure(cmd *cobra.Command, args []string) error {
 			APIKey:    existing.LLMAPIKey,
 			Model:     existing.LLMModel,
 			AWSRegion: existing.AWSRegion,
+			BaseURL:   existing.LLMBaseURL,
 		})
 		cfg.DefaultProvider = "default"
 		
@@ -65,6 +66,7 @@ func runConfigure(cmd *cobra.Command, args []string) error {
 		cfg.LLMAPIKey = ""
 		cfg.LLMModel = ""
 		cfg.AWSRegion = ""
+		cfg.LLMBaseURL = ""
 	}
 
 	fmt.Println("\n--- LLM Providers ---")
@@ -93,7 +95,7 @@ func runConfigure(cmd *cobra.Command, args []string) error {
 			continue
 		}
 
-		pType := promptChoice("LLM_PROVIDER  (openai/gemini/bedrock/openrouter)", "openai", []string{"openai", "gemini", "bedrock", "openrouter"})
+		pType := promptChoice("LLM_PROVIDER  (openai/gemini/bedrock/openrouter/ollama)", "openai", []string{"openai", "gemini", "bedrock", "openrouter", "ollama"})
 		p := ProviderConfig{
 			Name: name,
 			Type: pType,
@@ -104,6 +106,9 @@ func runConfigure(cmd *cobra.Command, args []string) error {
 			p.AWSRegion = prompt("AWS_REGION    (e.g. us-east-1)", "", false)
 			p.Model = prompt("LLM_MODEL     (e.g. anthropic.claude-3-5-sonnet-20241022-v2:0)", "", false)
 			fmt.Println("  Note: AWS credentials are read from the standard chain (env vars or ~/.aws/credentials).")
+		case "ollama":
+			p.BaseURL = prompt("LLM_BASE_URL  (e.g. http://localhost:11434)", "http://localhost:11434", false)
+			p.Model = prompt("LLM_MODEL     (e.g. llama3)", "", false)
 		default:
 			p.APIKey = prompt("LLM_API_KEY   (API key for the chosen provider)", "", true)
 			p.Model = prompt("LLM_MODEL     (optional, leave blank for default)", "", false)
