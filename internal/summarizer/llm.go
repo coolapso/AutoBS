@@ -126,7 +126,12 @@ func (l *LLMSummarizer) summarizeOpenAI(sysPrompt, userContent string) (string, 
 		return "", fmt.Errorf("marshaling OpenAI request: %w", err)
 	}
 
-	req, err := http.NewRequest(http.MethodPost, "https://api.openai.com/v1/chat/completions", bytes.NewReader(data))
+	apiURL := "https://api.openai.com/v1/chat/completions"
+	if l.BaseURL != "" {
+		apiURL = strings.TrimSuffix(l.BaseURL, "/") + "/chat/completions"
+	}
+
+	req, err := http.NewRequest(http.MethodPost, apiURL, bytes.NewReader(data))
 	if err != nil {
 		return "", fmt.Errorf("creating OpenAI request: %w", err)
 	}

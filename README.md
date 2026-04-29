@@ -122,7 +122,7 @@ This prompts for each setting and saves them to `~/.config/autobs/config.json`. 
 | `LLM_API_KEY`  | API key for OpenAI, Gemini, or OpenRouter (not needed for Bedrock or Ollama)|
 | `LLM_MODEL`    | Model override (optional for OpenAI/Gemini, **required** for Bedrock and Ollama) |
 | `AWS_REGION`   | AWS region for Bedrock (e.g. `us-east-1`) — required when using Bedrock     |
-| `LLM_BASE_URL` | Base URL for local Ollama endpoints (defaults to `http://localhost:11434`)  |
+| `LLM_BASE_URL` | Base URL for local Ollama endpoints (`http://localhost:11434`) or local OpenAI-compatible servers like LM Studio (e.g., `http://localhost:1234/v1`) |
 
 > **Tip:** For private organisation repos, use `GITHUB_TOKEN=$(gh auth token)` — the gh CLI token has the correct scopes.
 

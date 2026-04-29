@@ -109,6 +109,10 @@ func runConfigure(cmd *cobra.Command, args []string) error {
 		case "ollama":
 			p.BaseURL = prompt("LLM_BASE_URL  (e.g. http://localhost:11434)", "http://localhost:11434", false)
 			p.Model = prompt("LLM_MODEL     (e.g. llama3)", "", false)
+		case "openai":
+			p.APIKey = prompt("LLM_API_KEY   (API key, or a dummy string for LM Studio)", "", true)
+			p.Model = prompt("LLM_MODEL     (optional, leave blank for default)", "", false)
+			p.BaseURL = prompt("LLM_BASE_URL  (optional, e.g. http://localhost:1234/v1 for LM Studio)", "", false)
 		default:
 			p.APIKey = prompt("LLM_API_KEY   (API key for the chosen provider)", "", true)
 			p.Model = prompt("LLM_MODEL     (optional, leave blank for default)", "", false)

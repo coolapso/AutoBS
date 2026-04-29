@@ -174,4 +174,7 @@ All terminal output lives in `cmd/root.go`. Colors use `github.com/fatih/color` 
   * Integrated a new API call to hit the local Ollama `/api/chat` endpoint.
   * Extended configurations to capture `LLM_BASE_URL` (defaulting to `http://localhost:11434`) so users can override local addresses.
   * Handled validation to require `LLM_MODEL` without requiring an `LLM_API_KEY`.
+* **Enabled LM Studio & Local OpenAI endpoints:** Updated the `openai` provider to also consume `LLM_BASE_URL`.
+  * If a custom URL is provided, it replaces `https://api.openai.com/v1`.
+  * Updated `autobs configure` to prompt for `LLM_BASE_URL` when `openai` is selected, explicitly mentioning LM Studio.
 * **Migrated Instructions:** Merged legacy `.github/copilot-instructions.md` into this `AGENTS.md` file, updating its contents to correctly reflect the new multi-provider and OpenRouter/Ollama states.
