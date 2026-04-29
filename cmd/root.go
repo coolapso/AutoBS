@@ -511,6 +511,10 @@ func loadEnv(skipJira bool) (*envConfig, error) {
 		if cfg.llmModel == "" {
 			missing = append(missing, "LLM_MODEL")
 		}
+	case "openai":
+		if cfg.llmAPIKey == "" && cfg.llmBaseURL == "" {
+			missing = append(missing, "LLM_API_KEY")
+		}
 	default:
 		if cfg.llmAPIKey == "" {
 			missing = append(missing, "LLM_API_KEY")
